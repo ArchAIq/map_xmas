@@ -316,6 +316,171 @@ function historicalStyle(year?: number): JsonStyleSpec {
 }
 
 /* ------------------------------------------------------------------ */
+/* differentiated style blocks (per-style MapLibre layer recipes)      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * "Separate blocks": each of these styles gets its own MapLibre layer
+ * recipe instead of the shared procedural stack — different layer sets,
+ * patterns, casings, emphasis (transit vs roads vs contours). Runtime
+ * pattern images ('paper', 'wave', 'hatch', 'stars') are registered by
+ * the studio's styleimagemissing handler; missing images degrade to flat
+ * fills. Palettes stay on the entry for swatches/overlay text/route.
+ */
+
+function ofmStyle(layers: JsonStyleSpec['layers'], withGlyphs = false): JsonStyleSpec {
+	return {
+		version: 8,
+		...(withGlyphs ? { glyphs: GLYPHS } : {}),
+		sources: { openfreemap: { type: 'vector', url: OFM_VECTOR_URL } },
+		layers: layers as unknown as JsonStyleSpec['layers'],
+	} as JsonStyleSpec;
+}
+
+type L = Record<string, unknown>;
+
+const roadCls = ['motorway', 'primary', 'secondary', 'tertiary', 'residential'] as const;
+
+/** casing+core road pair per class; widths scale by class index */
+function roads(p: { motorway: string; primary: string; secondary: string; tertiary?: string; residential?: string; default: string }, opts: { casing?: string; casingW?: number; dash?: number[]; hideResidential?: boolean } = {}): L[] {
+	const w = [3, 2.2, 1.6, 1.2, 0.8];
+	const out: L[] = [];
+	roadCls.forEach((cls, i) => {
+		if (opts.hideResidential && cls === 'residential') return;
+		const color = (p as Record<string, string | undefined>)[cls] ?? p.default;
+		const width = w[i] ?? 0.8;
+		if (opts.casing) {
+			out.push({ id: `road-${cls}-casing`, type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], cls], paint: { 'line-color': opts.casing, 'line-width': width + (opts.casingW ?? 2), ...(opts.dash ? { 'line-dasharray': opts.dash } : {}) } });
+		}
+		out.push({ id: `road-${cls}`, type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], cls], paint: { 'line-color': color, 'line-width': width } });
+	});
+	// service/minor
+	out.push({ id: 'road-minor', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['!', ['match', ['get', 'class'], [...roadCls], true, false]], paint: { 'line-color': p.default, 'line-width': 0.5 } });
+	return out;
+}
+
+function fillLayer(id: string, sourceLayer: string, color: string, extra: Record<string, unknown> = {}): L {
+	return { id, type: 'fill', source: 'openfreemap', 'source-layer': sourceLayer, paint: { 'fill-color': color, ...extra } };
+}
+
+const DIFFERENTIATED: Record<string, () => JsonStyleSpec> = {
+	// Pinup: cream casing double-line roads, paper bg, pastel flats
+	pinup_miami: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#fdf1e0', 'background-pattern': 'paper', 'background-opacity': 0.9 } },
+		fillLayer('water', 'water', '#7fc8c9'),
+		fillLayer('park', 'park', '#f9c8b6'),
+		fillLayer('building', 'building', '#f6dcc4', { 'fill-opacity': 0.6 }),
+		...roads(PINUP_MIAMI as never, { casing: '#fdf1e0', casingW: 2.5, hideResidential: false }),
+	]),
+	pinup_paris: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#f6eadd', 'background-pattern': 'paper', 'background-opacity': 0.9 } },
+		fillLayer('water', 'water', '#a9c7c9'),
+		fillLayer('park', 'park', '#dfc6b8'),
+		fillLayer('building', 'building', '#ecdcd0', { 'fill-opacity': 0.6 }),
+		...roads(PINUP_PARIS as never, { casing: '#f6eadd', casingW: 2.2 }),
+	]),
+	// Comic: heavy ink casings, white buildings with black outlines
+	comic_benday: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#fff8ec' } },
+		fillLayer('water', 'water', '#4fc3f7'),
+		fillLayer('park', 'park', '#8bc34a'),
+		{ id: 'building', type: 'fill', source: 'openfreemap', 'source-layer': 'building', minzoom: 13, paint: { 'fill-color': '#ffffff', 'fill-outline-color': '#161616', 'fill-opacity': 0.95 } },
+		...roads(COMIC as never, { casing: '#161616', casingW: 2.2 }),
+	]),
+	// Ukiyo-e: wave-pattern water, washi land, vermilion roads, gold coast
+	ukiyo_wave: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#f2ecd8', 'background-pattern': 'paper', 'background-opacity': 0.85 } },
+		{ id: 'water', type: 'fill', source: 'openfreemap', 'source-layer': 'water', paint: { 'fill-color': '#1d4e89', 'fill-pattern': 'wave', 'fill-opacity': 0.9 } },
+		fillLayer('park', 'park', '#7d9b76', { 'fill-opacity': 0.55 }),
+		{ id: 'coast-gold', type: 'line', source: 'openfreemap', 'source-layer': 'water', paint: { 'line-color': '#c9a227', 'line-width': 1.2 } },
+		...roads(UKIYO as never, { casing: '#3a2d3a', casingW: 1.6 }),
+	]),
+	// Fantasy: hatched water + forest, dashed dirt paths, parchment
+	fantasy_parchment: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#efe3c4', 'background-pattern': 'paper', 'background-opacity': 0.9 } },
+		{ id: 'water', type: 'fill', source: 'openfreemap', 'source-layer': 'water', paint: { 'fill-color': '#8fae9e', 'fill-pattern': 'hatch', 'fill-opacity': 0.8 } },
+		{ id: 'park', type: 'fill', source: 'openfreemap', 'source-layer': 'park', paint: { 'fill-color': '#a89e6d', 'fill-pattern': 'hatch', 'fill-opacity': 0.6 } },
+		...roads(FANTASY as never, { dash: [2.5, 1.8], hideResidential: true }),
+	]),
+	// Bauhaus: flat primaries, uniform hairline grid, POI dots
+	bauhaus_primary: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#f5f0e6' } },
+		fillLayer('water', 'water', '#2b6cb0'),
+		fillLayer('park', 'park', '#e53e3e', { 'fill-opacity': 0.85 }),
+		{ id: 'road-motorway', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'motorway'], paint: { 'line-color': '#ecc94b', 'line-width': 1.4 } },
+		{ id: 'road-primary', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'primary'], paint: { 'line-color': '#2f2f2f', 'line-width': 1.4 } },
+		{ id: 'road-secondary', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'secondary'], paint: { 'line-color': '#4a4a4a', 'line-width': 1.4 } },
+		{ id: 'road-tertiary', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'tertiary'], paint: { 'line-color': '#6a6a6a', 'line-width': 1.4 } },
+		{ id: 'road-residential', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'residential'], paint: { 'line-color': '#9a9a9a', 'line-width': 1.4 } },
+		{ id: 'road-minor', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['!', ['match', ['get', 'class'], [...roadCls], true, false]], paint: { 'line-color': '#9a9a9a', 'line-width': 0.8 } },
+		{ id: 'poi-dots', type: 'circle', source: 'openfreemap', 'source-layer': 'place', filter: ['<=', ['get', 'rank'], 10], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 6], 'circle-color': '#ecc94b', 'circle-stroke-color': '#1a1a1a', 'circle-stroke-width': 1 } },
+	]),
+	// Art Deco: obsidian, emerald water with gold coast, gold-core roads
+	artdeco_gold: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#101820' } },
+		fillLayer('water', 'water', '#0d2b36'),
+		fillLayer('park', 'park', '#123a2e'),
+		{ id: 'coast-gold', type: 'line', source: 'openfreemap', 'source-layer': 'water', paint: { 'line-color': '#c9a44c', 'line-width': 1.4, 'line-blur': 0.4 } },
+		...roads(ARTDECO as never, { casing: '#4d3f22', casingW: 2 }),
+	]),
+	// Watercolor: double-fill pigment bleed, fat white road halos
+	watercolor_dawn: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#fdf6ee', 'background-pattern': 'paper', 'background-opacity': 0.75 } },
+		fillLayer('water', 'water', '#accbdd', { 'fill-opacity': 0.6 }),
+		fillLayer('water-bleed', 'water', '#accbdd', { 'fill-opacity': 0.35 }),
+		fillLayer('park', 'park', '#d9e4c5', { 'fill-opacity': 0.5 }),
+		fillLayer('park-bleed', 'park', '#c8dab0', { 'fill-opacity': 0.3 }),
+		...roads(WATERCOLOR_DAWN as never, { casing: 'rgba(253,246,238,0.7)', casingW: 4 }),
+	]),
+	// Wood: birch flats + carved roads; terrain hillshade does the "layers"
+	wood_topo: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#e8d6b8', 'background-pattern': 'paper', 'background-opacity': 0.5 } },
+		fillLayer('water', 'water', '#a8c0c0', { 'fill-opacity': 0.85 }),
+		fillLayer('park', 'park', '#d2b98a', { 'fill-opacity': 0.7 }),
+		...roads(WOOD_TOPO as never, { casing: '#f2e5cd', casingW: 1.6 }),
+	]),
+	// Metro: transit-first — vivid lines over a pale gray street skeleton
+	metro_diagram: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#ffffff' } },
+		fillLayer('water', 'water', '#d6eaf8'),
+		fillLayer('park', 'park', '#eafaf1'),
+		{ id: 'street-minor', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['!=', ['get', 'class'], 'motorway'], paint: { 'line-color': '#d5d8dc', 'line-width': 0.7 } },
+		{ id: 'street-major', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'motorway'], paint: { 'line-color': '#b2b8c2', 'line-width': 2 } },
+		{ id: 'transit-casing', type: 'line', source: 'openfreemap', 'source-layer': 'transit', paint: { 'line-color': '#ffffff', 'line-width': 4.6 } },
+		{ id: 'transit-lines', type: 'line', source: 'openfreemap', 'source-layer': 'transit', paint: { 'line-color': ['coalesce', ['get', 'route_color'], '#e74c3c'], 'line-width': 2.6, 'line-opacity': 0.95 } },
+		{ id: 'stations', type: 'circle', source: 'openfreemap', 'source-layer': 'transit_stop', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 2, 14, 5], 'circle-color': '#ffffff', 'circle-stroke-color': '#1a1a2e', 'circle-stroke-width': 1.5 } },
+	]),
+	// Celestial: starfield bg, faint gold streets, serif gold labels
+	celestial_night: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#0e1530', 'background-pattern': 'stars', 'background-opacity': 1 } },
+		fillLayer('water', 'water', '#0a1024'),
+		fillLayer('park', 'park', '#131c3a'),
+		...roads(CELESTIAL as never, {}),
+		{ id: 'place-labels', type: 'symbol', source: 'openfreemap', 'source-layer': 'place', filter: ['<=', ['get', 'rank'], 8], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Serif Bold'], 'text-size': 11, 'text-letter-spacing': 0.2 }, paint: { 'text-color': '#f5d76e', 'text-halo-color': 'rgba(14,21,48,0.8)', 'text-halo-width': 1.2 } },
+	], true),
+	// Risograph: two-ink flats on paper pattern
+	riso_pop: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#fdf6e3', 'background-pattern': 'paper', 'background-opacity': 0.85 } },
+		fillLayer('water', 'water', '#f0428e', { 'fill-opacity': 0.25 }),
+		fillLayer('park', 'park', '#f0428e', { 'fill-opacity': 0.12 }),
+		...roads({ motorway: '#f0428e', primary: '#f0428e', secondary: '#c2306f', tertiary: '#c2306f', residential: '#d8d0b8', default: '#cfc6ab' } as never, {}),
+	]),
+	// Thermal: violet void, white skeleton majors, hillshade = heat bands
+	thermal_ir: () => ofmStyle([
+		{ id: 'bg', type: 'background', paint: { 'background-color': '#1a0d3c' } },
+		fillLayer('water', 'water', '#2d1b69'),
+		fillLayer('park', 'park', '#4b1f7e'),
+		{ id: 'road-motorway', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'motorway'], paint: { 'line-color': '#ffffff', 'line-width': 2.4 } },
+		{ id: 'road-primary', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'primary'], paint: { 'line-color': '#ffd24d', 'line-width': 1.8 } },
+		{ id: 'road-secondary', type: 'line', source: 'openfreemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'secondary'], paint: { 'line-color': '#ff8c1a', 'line-width': 1.2 } },
+	]),
+};
+
+export function differentiatedStyle(entryId: string): (() => JsonStyleSpec) | undefined {
+	return DIFFERENTIATED[entryId];
+}
+
+/* ------------------------------------------------------------------ */
 /* registry                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -471,6 +636,12 @@ export const STYLE_REGISTRY: StyleEntry[] = [
 		fonts: { title: 'spacegrotesk', coords: 'inter' },
 	}),
 ];
+
+/** attach the differentiated layer recipes to their registry entries */
+for (const entry of STYLE_REGISTRY) {
+	const builder = DIFFERENTIATED[entry.id];
+	if (builder) entry.jsonStyle = builder;
+}
 
 export const PACK_LABELS: Record<StylePack, string> = {
 	'3d': '3D City',

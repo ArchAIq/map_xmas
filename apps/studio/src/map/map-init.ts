@@ -6,6 +6,7 @@ import { updateRouteGeometry, syncRouteMarkers } from './routes/route-manager';
 import { generateMapLibreStyle } from './maplibre/artistic-style';
 import { applyMapLibreOverlays } from './maplibre/overlays';
 import { withCartoTileKey } from '../core/carto-key';
+import { RUNTIME_STYLE_IMAGES } from './maplibre/style-assets';
 import type { ArtisticTheme } from '../types/themes';
 
 let map: L.Map | null = null;
@@ -248,20 +249,44 @@ export function resolveStyleSpec(theme: ArtisticTheme): maplibregl.StyleSpecific
  * the pattern must exist before the first render picks up the pattern layer.
  */
 async function onArtisticStyleReady(map: maplibregl.Map): Promise<void> {
-	// 1. paper texture for vintage styles (needs a DOM canvas; skip in non-DOM contexts)
-	if (!map.hasImage('paper')) {
+	// 1. runtime pattern images the style-pack styles reference (paper/wave/
+	// hatch/stars); registered per-style-load only when the style actually
+	// uses them, so procedural styles skip texture generation entirely.
+	const styleJson = JSON.stringify(map.getStyle().layers ?? []);
+	const wanted = Object.entries(RUNTIME_STYLE_IMAGES).filter(([id]) => styleJson.includes(`"${id}"`) && !map.hasImage(id));
+	for (const [id] of wanted) {
 		try {
-			const { makePaperTextureDataURL } = await import('./maplibre/style-assets');
 			const img = new Image();
 			const loaded = new Promise<void>((resolve, reject) => {
 				img.onload = () => resolve();
-				img.onerror = () => reject(new Error('paper texture failed'));
+				img.onerror = () => reject(new Error(`${id} texture failed`));
 			});
-			img.src = makePaperTextureDataURL();
+			img.src = RUNTIME_STYLE_IMAGES[id]!();
 			await loaded;
-			map.addImage('paper', img, { pixelRatio: 1 });
+			map.addImage(id, img, { pixelRatio: 1 });
 		} catch {
-			/* non-DOM or texture failure: vintage styles fall back to flat bg */
+			/* texture failure: pattern layers fall back to flat fill-color */
+		}
+	}
+
+	// 1b. custom styles drop the procedural route layers — re-add a minimal
+	// pair so live route previews keep working on every style block.
+	// (try/catch: a pending style swap can race this and throw "Style is not
+	// done loading" — the next style.load re-runs this whole handler.)
+	if (!map.getLayer('route-line') && !map.getSource('route-source')) {
+		try {
+			map.addSource('route-source', {
+				type: 'geojson',
+				data: {
+					type: 'Feature',
+					properties: {},
+					geometry: { type: 'LineString', coordinates: [[state.routeStartLon, state.routeStartLat], [state.routeEndLon, state.routeEndLat]] },
+				},
+			});
+			map.addLayer({ id: 'route-line-casing', source: 'route-source', type: 'line', layout: { 'line-cap': 'round', 'line-join': 'round', visibility: state.showRoute ? 'visible' : 'none' }, paint: { 'line-color': '#ffffff', 'line-width': 9 } });
+			map.addLayer({ id: 'route-line', source: 'route-source', type: 'line', layout: { 'line-cap': 'round', 'line-join': 'round', visibility: state.showRoute ? 'visible' : 'none' }, paint: { 'line-color': '#EF4444', 'line-width': 4 } });
+		} catch {
+			/* style swapping — retried on next style.load */
 		}
 	}
 

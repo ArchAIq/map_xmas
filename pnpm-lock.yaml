@@ -175,6 +175,64 @@ importers:
 
   .: {}
 
+  apps/map-christmas:
+    dependencies:
+      '@mapgift/map-core':
+        specifier: workspace:*
+        version: link:../../packages/map-core
+      '@openhistoricalmap/maplibre-gl-dates':
+        specifier: ^2.0.0
+        version: 2.0.0(maplibre-gl@5.24.1)
+      '@tmcw/togeojson':
+        specifier: ^7.0.0
+        version: 7.1.4
+      file-saver:
+        specifier: ^2.0.5
+        version: 2.0.5
+      jspdf:
+        specifier: ^2.5.2
+        version: 2.5.2
+      jszip:
+        specifier: ^3.10.1
+        version: 3.10.2
+      leaflet:
+        specifier: ^1.9.4
+        version: 1.9.4
+      maplibre-gl:
+        specifier: ^5.18.0
+        version: 5.24.1
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
+    devDependencies:
+      '@types/file-saver':
+        specifier: ^2.0.7
+        version: 2.0.7
+      '@types/geojson':
+        specifier: ^7946.0.14
+        version: 7946.0.16
+      '@types/leaflet':
+        specifier: ^1.9.12
+        version: 1.9.23
+      '@types/qrcode':
+        specifier: ^1.5.5
+        version: 1.5.6
+      autoprefixer:
+        specifier: ^10.4.24
+        version: 10.7.1(postcss@8.5.35)
+      postcss:
+        specifier: ^8.5.6
+        version: 8.5.35
+      tailwindcss:
+        specifier: ^3.4.1
+        version: 3.4.19(tsx@4.23.16)
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.0
+        version: 5.4.21(@types/node@26.6.12)
+
   apps/render-worker:
     dependencies:
       '@mapgift/map-core':
