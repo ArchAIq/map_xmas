@@ -34,12 +34,21 @@ const PACKS: (StylePack | 'all')[] = [
 ];
 
 /**
- * Packs whose render approach is fundamentally different (3D extrusion+terrain,
- * brick quantization, JSON vintage styles, pixel/rave post-filters) get
- * dedicated first-class buttons in section 3, next to the Standard/Artistic
- * toggle — one click applies the pack's lead style.
+ * Fundamentally-different styles get dedicated first-class buttons in
+ * section 3, next to the Standard/Artistic toggle — one click applies the
+ * exact style. Entry-level (not pack-level) so Vintage and Historical each
+ * get their own button.
  */
-const FEATURED_PACKS: StylePack[] = ['3d', 'lego', 'vintage', 'gta', 'pixel', 'rave'];
+const FEATURED_STYLES: { label: string; styleId: string }[] = [
+	{ label: '3D City', styleId: '3d_clay' },
+	{ label: 'LEGO', styleId: 'lego_classic' },
+	{ label: 'Vintage', styleId: 'vintage_bookmap' },
+	{ label: 'Historical', styleId: 'vintage_historical' },
+	{ label: 'Game Maps', styleId: 'gta_vice' },
+	{ label: 'Pixel', styleId: 'pixel_nes' },
+	{ label: 'Party Rave', styleId: 'rave_acid' },
+	{ label: 'Ukiyo-e', styleId: 'ukiyo_wave' },
+];
 
 const MASKS: PosterMask[] = ['none', 'circle', 'heart', 'arch', 'split'];
 const MASK_LABELS: Record<PosterMask, string> = {
@@ -138,47 +147,44 @@ async function applyStyleEntry(entry: StyleEntry): Promise<void> {
 	forceRefreshArtisticStyle(getSelectedArtisticTheme());
 	buildStyleGrid(document.getElementById('mapgift-style-grid')!);
 	buildFeaturedButtons();
+	// entering the Historical style reveals the year slider — needs a panel
+	// rebuild (also covers section-9 grid card clicks, not just featured)
+	if (entry.id === 'vintage_historical' && root) buildPanel(root);
 }
-
-/**
- * Dedicated buttons for the fundamentally-different style families (3D, LEGO,
- * Vintage, Game Maps, Pixel, Rave) injected into section 3 right under the
- * Standard/Artistic mode toggle. Click = apply the pack's lead style.
- */
 function buildFeaturedButtons(): void {
 	const toggle = document.getElementById('mode-tile')?.parentElement;
 	if (!toggle) return;
 	let row = document.getElementById('mapgift-featured-styles');
 	if (!row) {
-		row = h('div', 'grid grid-cols-3 gap-2');
+		row = h('div', 'grid grid-cols-4 gap-2');
 		row.id = 'mapgift-featured-styles';
 		toggle.insertAdjacentElement('afterend', row);
 	}
 	row.innerHTML = '';
 
-	const activeEntry = getStyleEntry(state.artisticTheme);
-	const activePack = state.renderMode === 'artistic' ? activeEntry?.pack : undefined;
-	for (const pack of FEATURED_PACKS) {
-		const lead = STYLE_REGISTRY.find((s) => s.pack === pack);
-		if (!lead) continue;
-		const active = activePack === pack;
+	for (const featured of FEATURED_STYLES) {
+		const entry = getStyleEntry(featured.styleId);
+		if (!entry) continue;
+		const active = state.renderMode === 'artistic' && state.artisticTheme === featured.styleId;
 		const btn = h(
 			'button',
 			`py-2.5 px-1 text-[10px] font-bold rounded-xl border text-center leading-tight transition-all ${active ? 'border-accent bg-accent text-white shadow-sm' : 'border-slate-100 bg-white text-slate-600 hover:border-accent hover:text-accent'}`,
-			PACK_LABELS[pack],
+			featured.label,
 		);
-		btn.title = lead.description;
-		btn.addEventListener('click', () => void applyFeaturedPack(pack));
+		btn.title = entry.description;
+		btn.addEventListener('click', () => void applyFeaturedStyle(featured));
 		row.appendChild(btn);
 	}
 }
 
-async function applyFeaturedPack(pack: StylePack): Promise<void> {
-	const lead = STYLE_REGISTRY.find((s) => s.pack === pack);
-	if (!lead) return;
-	currentPack = pack;
+async function applyFeaturedStyle(featured: { label: string; styleId: string }): Promise<void> {
+	const entry = getStyleEntry(featured.styleId);
+	if (!entry) return;
+	// apply first, then rebuild the whole panel so conditional controls that
+	// depend on the active style (Historical year slider) appear immediately
+	await applyStyleEntry(entry);
+	currentPack = entry.pack;
 	if (root) buildPanel(root);
-	await applyStyleEntry(lead);
 }
 
 function buildPanel(container: HTMLElement): void {
