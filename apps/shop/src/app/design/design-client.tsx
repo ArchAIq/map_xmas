@@ -95,10 +95,10 @@ export default function DesignPage(): React.ReactNode {
 
 	return (
 		<main className="mx-auto max-w-6xl px-6 py-10">
-			<h1 className="mb-2 text-3xl font-black">Design your map</h1>
+			<h1 className="mb-2 text-3xl font-black">Make your Map Gift</h1>
 			<p className="mb-6 text-sm text-slate-500">
-				The studio opens below. Pick a style pack, set title/fonts/effects, then click “Order This Print” — the design
-				snapshot comes straight back here for checkout.
+				Pick a style pack, set title/fonts/effects in the studio below, then click “Order This Print” — the design
+				snapshot comes straight back here for checkout and local printing.
 			</p>
 
 			<iframe

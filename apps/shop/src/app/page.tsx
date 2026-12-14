@@ -16,13 +16,14 @@ export default function Home(): React.ReactNode {
 		<main className="mx-auto max-w-5xl px-6 py-16">
 			<header className="mb-14 text-center">
 				<h1 className="text-5xl font-black tracking-tight">Map Gift</h1>
+				<p className="mt-2 text-xl font-bold text-accent">Make your Map Gift</p>
 				<p className="mt-4 text-lg text-slate-600">
 					Design a personalized map poster in {STYLE_COUNT}+ styles — 3D city, vintage atlas, LEGO bricks, GTA neon,
 					rave glow and more. Printed by verified local shops and shipped worldwide.
 				</p>
 				<div className="mt-8 flex justify-center gap-4">
 					<a className="btn btn-primary" href="/design">
-						Design your map
+						Make your Map Gift
 					</a>
 					<a className="btn" href="/orders" style={{ background: '#fff', border: '1px solid #e2e8f0', padding: '0.9rem 1.6rem' }}>
 						Track an order
