@@ -8,7 +8,7 @@ import {
 	getStyleEntry,
 } from '@mapgift/map-core';
 import type { StylePack, StyleEntry, ElementId, TypographyOverride, FilterId, PosterMask } from '@mapgift/map-core';
-import { state, updateState, getSelectedArtisticTheme } from '../core/store';
+import { state, updateState, getSelectedArtisticTheme, subscribe } from '../core/store';
 import { forceRefreshArtisticStyle } from '../map/map-init';
 
 const PACKS: (StylePack | 'all')[] = [
@@ -32,6 +32,14 @@ const PACKS: (StylePack | 'all')[] = [
 	'riso',
 	'thermal',
 ];
+
+/**
+ * Packs whose render approach is fundamentally different (3D extrusion+terrain,
+ * brick quantization, JSON vintage styles, pixel/rave post-filters) get
+ * dedicated first-class buttons in section 3, next to the Standard/Artistic
+ * toggle — one click applies the pack's lead style.
+ */
+const FEATURED_PACKS: StylePack[] = ['3d', 'lego', 'vintage', 'gta', 'pixel', 'rave'];
 
 const MASKS: PosterMask[] = ['none', 'circle', 'heart', 'arch', 'split'];
 const MASK_LABELS: Record<PosterMask, string> = {
@@ -129,6 +137,48 @@ async function applyStyleEntry(entry: StyleEntry): Promise<void> {
 	// json-style themes need a full setStyle rebuild (year changes etc.)
 	forceRefreshArtisticStyle(getSelectedArtisticTheme());
 	buildStyleGrid(document.getElementById('mapgift-style-grid')!);
+	buildFeaturedButtons();
+}
+
+/**
+ * Dedicated buttons for the fundamentally-different style families (3D, LEGO,
+ * Vintage, Game Maps, Pixel, Rave) injected into section 3 right under the
+ * Standard/Artistic mode toggle. Click = apply the pack's lead style.
+ */
+function buildFeaturedButtons(): void {
+	const toggle = document.getElementById('mode-tile')?.parentElement;
+	if (!toggle) return;
+	let row = document.getElementById('mapgift-featured-styles');
+	if (!row) {
+		row = h('div', 'grid grid-cols-3 gap-2');
+		row.id = 'mapgift-featured-styles';
+		toggle.insertAdjacentElement('afterend', row);
+	}
+	row.innerHTML = '';
+
+	const activeEntry = getStyleEntry(state.artisticTheme);
+	const activePack = state.renderMode === 'artistic' ? activeEntry?.pack : undefined;
+	for (const pack of FEATURED_PACKS) {
+		const lead = STYLE_REGISTRY.find((s) => s.pack === pack);
+		if (!lead) continue;
+		const active = activePack === pack;
+		const btn = h(
+			'button',
+			`py-2.5 px-1 text-[10px] font-bold rounded-xl border text-center leading-tight transition-all ${active ? 'border-accent bg-accent text-white shadow-sm' : 'border-slate-100 bg-white text-slate-600 hover:border-accent hover:text-accent'}`,
+			PACK_LABELS[pack],
+		);
+		btn.title = lead.description;
+		btn.addEventListener('click', () => void applyFeaturedPack(pack));
+		row.appendChild(btn);
+	}
+}
+
+async function applyFeaturedPack(pack: StylePack): Promise<void> {
+	const lead = STYLE_REGISTRY.find((s) => s.pack === pack);
+	if (!lead) return;
+	currentPack = pack;
+	if (root) buildPanel(root);
+	await applyStyleEntry(lead);
 }
 
 function buildPanel(container: HTMLElement): void {
@@ -507,7 +557,11 @@ export function setupMapGiftPanel(): void {
 	if (!root) return;
 	void ensureFontsLoaded(FONT_CATALOG);
 	buildPanel(root);
+	buildFeaturedButtons();
 	applyPreviewMask();
+	// keep featured active-state in sync with any theme/mode change (Cartis
+	// controls mutate state without going through applyStyleEntry)
+	subscribe(() => buildFeaturedButtons());
 	// re-sync mask clip when switching render modes re-shows containers
 	document.getElementById('mode-artistic')?.addEventListener('click', () => setTimeout(applyPreviewMask, 60));
 	document.getElementById('mode-tile')?.addEventListener('click', () => setTimeout(applyPreviewMask, 60));
