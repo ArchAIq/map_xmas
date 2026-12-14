@@ -84,9 +84,7 @@ async function renderJob(job: RenderJob, sizeIn?: { w: number; h: number } | nul
 	try {
 		// inject the design up-front: page runs on the studio origin, so a
 		// same-origin fetch of the shop API would hit CORS
-		await page.addInitScript((designJson) => {
-			(window as unknown as { __mapgiftDesign?: unknown }).__mapgiftDesign = designJson;
-		}, design.designJson);
+		await page.addInitScript({ content: `window.__mapgiftDesign = ${JSON.stringify(design.designJson)}` });
 
 		const url = `${STUDIO_URL}/render.html?shop=${encodeURIComponent(SHOP_URL)}&design=${encodeURIComponent(job.designId)}&w=${size.width}&h=${size.height}`;
 		await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
