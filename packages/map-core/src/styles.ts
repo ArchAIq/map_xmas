@@ -352,7 +352,7 @@ export const STYLE_REGISTRY: StyleEntry[] = [
 		filter: 'paper', filterParams: { strength: 0.5 },
 		enable: { graticule: true },
 		fonts: { title: 'cinzel', subtitle: 'italiana', coords: 'ebgaramond' },
-		dataCredits: 'Style adapted from viking2917/bookmap (MIT)',
+		dataCredits: '',
 	},
 	{
 		id: 'vintage_historical', name: 'Historical Year Map', pack: 'vintage',
