@@ -233,9 +233,18 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.3.0(@types/react@19.3.3)
+      autoprefixer:
+        specifier: ^10.4.24
+        version: 10.7.1(postcss@8.5.35)
       drizzle-kit:
         specifier: ^0.28.0
         version: 0.28.1
+      postcss:
+        specifier: ^8.5.6
+        version: 8.5.35
+      tailwindcss:
+        specifier: ^3.4.1
+        version: 3.4.19(tsx@4.23.16)
       typescript:
         specifier: ^5.6.0
         version: 5.9.3

@@ -1,11 +1,13 @@
 import type { RasterTheme } from '../../types/themes';
 
-// Ported verbatim from the original core/themes.js — raster tile providers for Leaflet.
+// Raster tile providers for Leaflet. CARTO basemaps now require API keys,
+// so the palette raster themes serve OpenStreetMap tiles directly (dev use
+// per OSM tile policy); production should move these to Protomaps PMTiles.
 export const themes: Record<string, RasterTheme> = {
 	standard: {
 		name: "Classic Street",
-		tileUrl: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-		tileUrlNoLabels: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+		tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+		tileUrlNoLabels: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
 		background: "#ffffff",
 		textColor: "#000000",
 		accent: "#3b82f6",
@@ -15,19 +17,19 @@ export const themes: Record<string, RasterTheme> = {
 	},
 	dark: {
 		name: "Midnight Dark",
-		tileUrl: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-		tileUrlNoLabels: "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
+		tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+		tileUrlNoLabels: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
 		background: "#111111",
 		textColor: "#ffffff",
 		accent: "#818cf8",
 		overlayBg: "rgba(17, 17, 17, 0.85)",
 		route: "#F97316",
-		description: "Sleek and professional dark map for a premium feel."
+		description: "Dark premium frame over classic OSM streets."
 	},
 	minimal: {
 		name: "Minimal White",
-		tileUrl: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-		tileUrlNoLabels: "https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png",
+		tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+		tileUrlNoLabels: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
 		background: "#ffffff",
 		textColor: "#000000",
 		accent: "#6366f1",
@@ -37,14 +39,14 @@ export const themes: Record<string, RasterTheme> = {
 	},
 	voyager: {
 		name: "Modern Voyager",
-		tileUrl: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-		tileUrlNoLabels: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png",
+		tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+		tileUrlNoLabels: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
 		background: "#ffffff",
 		textColor: "#1e293b",
 		accent: "#6366f1",
 		overlayBg: "rgba(255, 255, 255, 0.85)",
 		route: "#EF4444",
-		description: "Beautifully colored map with clear terrain and roads."
+		description: "Classic colored streets with clear roads."
 	},
 	satellite: {
 		name: "Satellite View",
