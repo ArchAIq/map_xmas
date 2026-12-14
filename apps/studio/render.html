@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<title>Map Gift render</title>
+	<style>
+		body { margin: 0; background: #0f172a; color: #94a3b8; font-family: system-ui, sans-serif; }
+		#map-preview, #artistic-map { position: absolute; inset: 0; }
+		#map-preview { z-index: 0; }
+		#artistic-map { z-index: 1; }
+		#poster-container { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+		#status { position: fixed; top: 12px; left: 12px; z-index: 50; font-size: 13px; }
+	</style>
+	<script type="module" src="/src/render.ts"></script>
+</head>
+<body>
+	<div id="poster-container">
+		<div id="map-preview"></div>
+		<div id="artistic-map"></div>
+	</div>
+	<div id="status">preparing…</div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "map-gift",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Map Gift — design personalized map posters and order prints from verified local print shops",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "dev:studio": "pnpm --filter @mapgift/studio dev",
+    "dev:shop": "pnpm --filter @mapgift/shop dev",
+    "dev:worker": "pnpm --filter @mapgift/render-worker dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint"
+  }
+}

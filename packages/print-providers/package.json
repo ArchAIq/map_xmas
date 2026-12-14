@@ -1,0 +1,21 @@
+{
+	"name": "@mapgift/print-providers",
+	"version": "0.1.0",
+	"type": "module",
+	"description": "Map Gift fulfillment router: Cloudprinter, Prodigi v5, Gelato v4 adapters + sandbox mock",
+	"main": "src/index.ts",
+	"types": "src/index.ts",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"zod": "^3.23.8"
+	},
+	"devDependencies": {
+		"typescript": "^5.6.0",
+		"@types/node": "^22.0.0"
+	}
+}
