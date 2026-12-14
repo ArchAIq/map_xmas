@@ -187,7 +187,7 @@ async function handleExportClick(): Promise<void> {
 	// posterContainer existing is just a sanity check that the app shell
 	// rendered — the export pipelines themselves no longer read from the DOM tree.
 	if (!posterContainer) return;
-	const base = `Cartis-${state.city.replace(/\s+/g, '-')}-${Date.now()}`;
+	const base = `MapGift-${state.city.replace(/\s+/g, '-')}-${Date.now()}`;
 	setExportButtonLoading(true, 'processing');
 	try {
 		if (currentFormat === 'pdf') {

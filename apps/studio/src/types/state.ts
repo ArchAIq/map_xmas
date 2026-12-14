@@ -284,7 +284,7 @@ export const defaultState: CartisState = {
 	photoPins: [],
 	tripMilestones: [],
 	showQrCode: false,
-	qrCodeUrl: 'https://github.com/Heramb1221/Cartis',
+	qrCodeUrl: 'https://www.openstreetmap.org',
 	overlayX: 0.5,
 	overlayY: 0.85,
 	showCountry: true,

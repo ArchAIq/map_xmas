@@ -251,7 +251,7 @@ export function renderOverlayCanvas(state: CartisState, activeTheme: ActiveTheme
 
 			titleText = `✈ ${startName} / ${endName}`;
 			countryText = `BOARDING PASS · ${mode} · ${state.routeDistanceKm || 0} KM`;
-			coordsText = `TICKET NO. ${(state.city || 'MAPGIFT').slice(0, 7).toUpperCase()}-${Math.abs(Math.round(state.routeStartLat * 100))}`;
+			coordsText = `TICKET NO. MAPGIFT-${Math.abs(Math.round(state.routeStartLat * 100))}`;
 		}
 
 		const showCountry = (state.showCountry !== false || badgeStyle !== 'standard') && !!countryText;
